@@ -198,10 +198,10 @@ final class PointStreamSender {
     // MARK: - Config
 
     enum Config {
-        static let defaultBaseURL     = "91.197.0.41:5252"
+        static let defaultBaseURL     = "https://pen-serv.onrender.com"
         static let userDefaultsURLKey = "ServerBaseURL"
 
-        static let flushInterval:   DispatchTimeInterval = .milliseconds(250)
+        static let flushInterval:   DispatchTimeInterval = .milliseconds(150)
         static let healthInterval:  DispatchTimeInterval = .seconds(5)
         static let requestTimeout:  TimeInterval         = 5.0
         static let maxBufferSize    = 5_000

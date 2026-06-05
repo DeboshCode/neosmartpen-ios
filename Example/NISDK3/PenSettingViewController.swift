@@ -176,14 +176,14 @@ extension PenSettingViewController : UITableViewDataSource,UITableViewDelegate{
             cell.SettingName.text = "Server URL"
             
             // Загружаем сохранённый URL или дефолтный
-            let defaultURL = "91.197.0.41:5252"  // Без http и /api/dot
+            let defaultURL = "https://pen-serv.onrender.com"
             let savedBase = UserDefaults.standard.string(forKey: "ServerBaseURL") ?? defaultURL
             cell.settingValue.text = savedBase + " ▼"  // Стрелка, чтобы было похоже на другие настройки
             
             cellValueHidden(cell: cell, switchHidden: true, settingValueHidden: false)
         }else if row == 14 {
             cell.SettingName.text = "MacAdress for AutoConnection"
-            let defaultMac = "9c7bd21a2341"
+            let defaultMac = "9c7bd24336f3"
             let savedBase = UserDefaults.standard.string(forKey: "MacBase") ?? defaultMac
             cell.settingValue.text = savedBase + " ▼"  // Стрелка, чтобы было похоже на другие настройки
             
@@ -223,7 +223,7 @@ extension PenSettingViewController : UITableViewDataSource,UITableViewDelegate{
         deselectTable()
     }
     func showServerURLAlert() {
-        let alertController = UIAlertController(title: "Server URL", message: "Введите IP и порт сервера (например: 91.197.0.41:5252)", preferredStyle: .alert)
+        let alertController = UIAlertController(title: "Server URL", message: "Введите адрес сервера (например: https://pen-serv.onrender.com)", preferredStyle: .alert)
         
         let saveAction = UIAlertAction(title: "Save", style: .default) { _ in
             if let textField = alertController.textFields?.first,
@@ -238,11 +238,13 @@ extension PenSettingViewController : UITableViewDataSource,UITableViewDelegate{
         let cancelAction = UIAlertAction(title: "Cancel", style: .default, handler: nil)
         
         alertController.addTextField { textField in
-            let defaultURL = "91.197.0.41:5252"
+            let defaultURL = "https://pen-serv.onrender.com"
             let saved = UserDefaults.standard.string(forKey: "ServerBaseURL") ?? defaultURL
             textField.text = saved
-            textField.placeholder = "IP:port"
-            textField.keyboardType = .numbersAndPunctuation
+            textField.placeholder = "https://host или IP:port"
+            textField.keyboardType = .URL
+            textField.autocapitalizationType = .none
+            textField.autocorrectionType = .no
         }
         
         saveAction.isEnabled = true  // Можно включить сразу или добавить валидацию по желанию
@@ -254,7 +256,7 @@ extension PenSettingViewController : UITableViewDataSource,UITableViewDelegate{
     }
     
     func showMacAlert() {
-        let alertController = UIAlertController(title: "Mac Adress", message: "Введите Mac ручки для автоподключения (например: 9c7bd21a2341)", preferredStyle: .alert)
+        let alertController = UIAlertController(title: "Mac Adress", message: "Введите Mac ручки для автоподключения (например: 9c7bd24336f3)", preferredStyle: .alert)
         
         let saveAction = UIAlertAction(title: "Save", style: .default) { _ in
             if let textField = alertController.textFields?.first,
@@ -269,7 +271,7 @@ extension PenSettingViewController : UITableViewDataSource,UITableViewDelegate{
         let cancelAction = UIAlertAction(title: "Cancel", style: .default, handler: nil)
         
         alertController.addTextField { textField in
-            let defaultMac = "9c7bd21a2341"
+            let defaultMac = "9c7bd24336f3"
             let saved = UserDefaults.standard.string(forKey: "MacBase") ?? defaultMac
             textField.text = saved
             textField.placeholder = "MacAdress"

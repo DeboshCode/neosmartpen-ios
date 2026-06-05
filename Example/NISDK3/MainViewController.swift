@@ -66,26 +66,33 @@ class MainViewController: UIViewController {
         symbolViewSet(supportNote: .note261)
         
         pageStrokeView.onNeedConnect = { [weak self] in
-                guard let self = self else { return }
-                
-                if PenHelper.shared.isConnected ?? false {
-                    print("Ручка уже подключена → ничего не делаем")
-                    return
-                }
-                
-                print("PageStrokeView попросила подключить ручку → запускаем процесс")
-                
-                // Твоя логика из pencilConBtnClicked, но без показа UI, если хочешь авто-режим
-                if #available(iOS 13.0, *) {
-                    if self.centralManager.state == .poweredOff {
-                        self.centralManager = CBCentralManager(delegate: self, queue: nil, options: [CBCentralManagerOptionShowPowerAlertKey: true])
-                    } else if self.centralManager.authorization == .allowedAlways {
-                        // Если хочешь показать экран поиска (как при нажатии кнопки):
-                        let vc = PenSearchViewController.instance()
-                        self.present(vc, animated: true, completion: nil)
-                    }
+            guard let self = self else { return }
+
+            if PenHelper.shared.isConnected ?? false {
+                print("Ручка уже подключена → ничего не делаем")
+                return
+            }
+
+            print("PageStrokeView попросила подключить ручку → запускаем процесс")
+
+            // Когда приложение в фоне — iOS блокирует презентацию любых VC.
+            // Запускаем headless-сканирование с авто-подключением по MAC.
+            if UIApplication.shared.applicationState != .active {
+                print("App в фоне → headless reconnect")
+                BackgroundPenReconnector.shared.startBackgroundScan()
+                return
+            }
+
+            // Foreground — стандартный путь через PenSearchViewController (там UI поиска).
+            if #available(iOS 13.0, *) {
+                if self.centralManager.state == .poweredOff {
+                    self.centralManager = CBCentralManager(delegate: self, queue: nil, options: [CBCentralManagerOptionShowPowerAlertKey: true])
+                } else if self.centralManager.authorization == .allowedAlways {
+                    let vc = PenSearchViewController.instance()
+                    self.present(vc, animated: true, completion: nil)
                 }
             }
+        }
         
         
         PenHelper.shared.connectDelegate = { [weak self] (success) -> () in
@@ -493,3 +500,67 @@ extension MainViewController : SymbolActionProtocol{
         }
     }
 }
+
+
+// MARK: - BackgroundPenReconnector
+// Headless-сканирование BT с авто-подключением по сохранённому MAC.
+// Используется когда приложение в фоне и iOS не даёт показать PenSearchViewController.
+// Берёт на себя роль PenFinderDelegate на ~12 секунд, потом возвращает прежнего делегата.
+
+final class BackgroundPenReconnector: NSObject, PenFinderDelegate {
+
+    static let shared = BackgroundPenReconnector()
+    private override init() { super.init() }
+
+    private weak var savedDelegate: PenFinderDelegate?
+    private var isScanning = false
+
+    func startBackgroundScan() {
+        guard !isScanning else { return }
+        isScanning = true
+        savedDelegate = PenFinder.shared.delegate as? PenFinderDelegate
+        PenFinder.shared.delegate = self
+        PenFinder.shared.scanStop()
+        PenFinder.shared.scan(10.0)
+        // Возвращаем делегата чуть позже, чтобы не помешать PenSearchVC если пользователь
+        // в этот момент откроет приложение и презентует его.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in
+            guard let self = self else { return }
+            if PenFinder.shared.delegate === self {
+                PenFinder.shared.delegate = self.savedDelegate
+            }
+            self.isScanning = false
+        }
+    }
+
+    // MARK: PenFinderDelegate
+
+    func discoverPen(_ peripheral: CBPeripheral, _ pen: PenAdvertisementStruct, _ rssi: Int) {
+        guard !pen.subName.isEmpty else { return }
+        let defaultMac   = "9c7bd24336f3"
+        let savedBaseMac = UserDefaults.standard.string(forKey: "MacBase") ?? defaultMac
+        if pen.mac == savedBaseMac && PenHelper.shared.needToConnect {
+            print("[BackgroundPenReconnector] Найдена ручка \(pen.mac), подключаюсь")
+            PenFinder.shared.connectPeripheral(peripheral)
+        }
+    }
+
+    func didConnect(_ pencontroller: PenController) {
+        print("[BackgroundPenReconnector] didConnect")
+        PenHelper.shared.setPen(pen: pencontroller)
+    }
+
+    func didFailToConnect(_ peripheral: CBPeripheral, _ error: Error?) {
+        print("[BackgroundPenReconnector] didFailToConnect", error?.localizedDescription ?? "")
+    }
+
+    func didDisconnect(_ central: CBCentralManager, _ peripheral: CBPeripheral?, _ error: Error?) {
+        print("[BackgroundPenReconnector] didDisconnect")
+        PenHelper.shared.clearPen()
+    }
+
+    func scanStop() {
+        // no-op
+    }
+}
+

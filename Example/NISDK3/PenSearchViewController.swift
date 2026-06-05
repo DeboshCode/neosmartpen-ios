@@ -159,7 +159,7 @@ extension PenSearchViewController: PenFinderDelegate{
             return
         }
         
-        let defaultMac = "9c7bd21a2341"
+        let defaultMac = "9c7bd24336f3"
         let savedBaseMac = UserDefaults.standard.string(forKey: "MacBase") ?? defaultMac
         if pen.mac == savedBaseMac && PenHelper.shared.needToConnect {
             PenFinder.shared.connectPeripheral(peripheral)

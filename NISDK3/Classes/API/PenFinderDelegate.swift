@@ -10,7 +10,7 @@ import Foundation
 import CoreBluetooth
 
 /// Pen Finder Callback Protocol
-public protocol PenFinderDelegate {
+public protocol PenFinderDelegate: AnyObject {
     /// discover pen Callback
     func discoverPen(_ peripheral: CBPeripheral, _ pen: PenAdvertisementStruct, _ rssi: Int)
     /// scanEnd Callback
